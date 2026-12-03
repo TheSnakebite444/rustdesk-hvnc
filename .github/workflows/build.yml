@@ -5,10 +5,26 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+
+      # This is the critical step to fix the VCPKG_ROOT error
+      - name: Setup vcpkg
+        shell: powershell
+        run: |
+          $env:VCPKG_ROOT = "C:/.vcpkg"
+          iex (iwr -useb https://aka.ms/vcpkg-init.ps1)
+          echo "VCPKG_ROOT=$env:VCPKG_ROOT" >> $env:GITHUB_ENV
+          echo "PATH=$env:VCPKG_ROOT;$env:PATH" >> $env:GITHUB_ENV
+          
+      - name: Install vcpkg dependencies
+        run: |
+          vcpkg install libvpx:x64-windows-static libyuv:x64-windows-static opus:x64-windows-static aom:x64-windows-static
+          
       - name: Build
         run: cargo build --release
+        
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
